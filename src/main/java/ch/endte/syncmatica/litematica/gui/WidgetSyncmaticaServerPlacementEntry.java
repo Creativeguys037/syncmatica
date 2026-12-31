@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import ch.endte.syncmatica.Context;
-import ch.endte.syncmatica.Syncmatica;
+
 import ch.endte.syncmatica.communication.ClientCommunicationManager;
 import ch.endte.syncmatica.communication.ExchangeTarget;
 import ch.endte.syncmatica.data.LocalLitematicState;
@@ -52,7 +52,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
         posX -= (len + 2);
         listener = new ButtonListener(ButtonListener.Type.MATERIAL_GATHERING, this);
         final ButtonGeneric matGathering = new ButtonGeneric(posX, y, len, 20, text);
-        matGathering.setEnabled(false);
+
         addButton(matGathering, listener);
 
         final ArrayList<IButtonType> multi = new ArrayList<>();
@@ -112,7 +112,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             if (type == null) {
                 return;
             }
-            button.setEnabled(false);
+            if (type != Type.MATERIAL_GATHERING) button.setEnabled(false);
             type.onAction(placement);
         }
 
@@ -157,7 +157,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             MATERIAL_GATHERING() {
                 @Override
                 void onAction(final WidgetSyncmaticaServerPlacementEntry placement) {
-                    Syncmatica.LOGGER.info("Opened Material Gatherings GUI - currently unsupported operation");
+                    ch.endte.syncmatica.material.client.MaterialScreen.open(placement.placement);
                 }
             };
 

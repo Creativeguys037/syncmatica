@@ -11,5 +11,6 @@ public class ModInit implements ModInitializer
     public void onInitialize()
     {
         Syncmatica.preInit();
+        ch.endte.syncmatica.material.MaterialServer.init();
     }
 }

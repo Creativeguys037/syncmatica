@@ -1,46 +1,54 @@
 {
-	"schemaVersion": 1,
-	"id": "syncmatica",
-	"version": "${mod_version}",
-	"name": "Syncmatica",
-	"description": "Server-wide shared litematics.",
-	"authors": [
-		"nnnik",
-		"samipourquoi"
-	],
-	"contact": {
-		"sources": "https://github.com/endtech/syncmatica"
-	},
-	"license": "CC0-1.0",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"ch.endte.syncmatica.ModInit"
-		]
-	},
-	"mixins": [
-		"syncmatica.mixin.json",
-		"syncmatica.litematica_mixin.json"
-	],
-	"depends": {
-		"minecraft": ">=1.21 <=1.21.1",
-		"fabric-networking-api-v1": ">=4.2.0"
-	},
-	"suggests": {
-		"litematica": ">=0.19.57",
-		"malilib": ">=0.21.7"
-	},
-	"breaks": {
-		"litematica": "<0.19.57",
-		"malilib": "<0.21.6"
-	},
-
-	"icon": "assets/syncmatica/icon/logo.png",
-	"custom": {
-		"modmenu": {
-			"links": {
-				"modmenu.discord": "https://discord.gg/6NPDVNMZ3T"
-			}
-		}
-	}
+  "schemaVersion": 1,
+  "id": "syncmatica",
+  "version": "${mod_version}",
+  "name": "Syncmatica",
+  "description": "Server-wide shared litematics.",
+  "authors": [
+    "nnnik",
+    "samipourquoi"
+  ],
+  "contact": {
+    "sources": "https://github.com/endtech/syncmatica"
+  },
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ch.endte.syncmatica.ModInit"
+    ],
+    "client": [
+      "ch.endte.syncmatica.material.client.MaterialClient"
+    ]
+  },
+  "mixins": [
+    "syncmatica.mixin.json",
+    "syncmatica.litematica_mixin.json"
+  ],
+  "depends": {
+    "minecraft": "1.21.1",
+    "fabric-networking-api-v1": ">=4.2.0",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "litematica": ">=0.19.57",
+    "malilib": ">=0.21.7"
+  },
+  "breaks": {
+    "litematica": "<0.19.57",
+    "malilib": "<0.21.6"
+  },
+  "icon": "assets/syncmatica/icon/logo.png",
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/6NPDVNMZ3T"
+      }
+    }
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/fabric-permissions-api-0.3.1.jar"
+    }
+  ]
 }

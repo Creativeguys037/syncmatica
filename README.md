@@ -1,3 +1,13 @@
+# Syncmatica · 共享材料版
+
+此分支适用于 Minecraft 1.21.1 Fabric，基于 Sakura 的 1.21-0.3.14-sakura.5。服务端按投影文件缓存材料清单，已标记的容器在区块卸载后继续按最近一次库存计入。支持命名物品、附魔与附魔书、潜影盒、多容器共享和全服描边。
+
+[安装、升级、缓存规则与构建说明](MATERIALS.md)
+
+**This branch targets Fabric 1.21.1.** The server indexes shared schematics by content hash and persists marked inventory totals across chunk unloads and restarts. Install matching builds on server and clients. Build with JDK 21 using `python3 prepare_libs.py` and `./gradlew build`.
+
+## Upstream README
+
 # Syncmatica
 
 Syncmatica is a mod which aims to mod into litematica so that schematics and their placements can be easily shared.
