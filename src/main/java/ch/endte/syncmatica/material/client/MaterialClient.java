@@ -46,6 +46,10 @@ public final class MaterialClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         if (!FabricLoader.getInstance().isModLoaded("litematica")) return;
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register(
+            (client,world) -> BuildProgress.clear());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(
+            (world,chunk) -> BuildProgress.changed(world,chunk.getPos().toLong()));
         ClientPlayNetworking.registerGlobalReceiver(Markers.ID, (msg, ctx) -> setMarkers(msg.entries()));
         ClientPlayNetworking.registerGlobalReceiver(DemandPart.ID, (msg, ctx) -> {
             if (ctx.client().currentScreen instanceof MaterialScreen screen) screen.receive(msg);
@@ -55,6 +59,7 @@ public final class MaterialClient implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             setMarkers(List.of());
+            BuildProgress.clear();
             MaterialScreen.resetCache();
             selecting = null;
             target = null;

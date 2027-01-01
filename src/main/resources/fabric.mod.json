@@ -9,9 +9,9 @@
     "samipourquoi"
   ],
   "contact": {
-    "sources": "https://github.com/endtech/syncmatica"
+    "sources": "https://github.com/Creativeguys037/syncmatica"
   },
-  "license": "CC0-1.0",
+  "license": "LicenseRef-MITNC-1.0 AND CC0-1.0",
   "environment": "*",
   "entrypoints": {
     "main": [

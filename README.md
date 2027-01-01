@@ -1,77 +1,33 @@
-# Syncmatica · 共享材料版
+# Syncmatica 共享材料版
 
-此分支适用于 Minecraft 1.21.1 Fabric，基于 Sakura 的 1.21-0.3.14-sakura.5。服务端按投影文件缓存材料清单，已标记的容器在区块卸载后继续按最近一次库存计入。支持命名物品、附魔与附魔书、潜影盒、多容器共享和全服标记。在「选择容器」模式下再选一次即可取消。没有安装材料版的附近玩家也能看到浮标。
+**Minecraft 1.21.1 · Fabric · Java 21**
 
-[安装、升级、缓存规则与构建说明](MATERIALS.md)
+多人一起建投影时，打开材料清单就能看出哪些方块已经放好、自己带了多少、公共箱子里还有多少，以及还需要准备什么。服务端保存投影需求和标记容器的库存，队友无需反复跑去仓库加载区块。
 
-**This branch targets Fabric 1.21.1.** The server indexes shared schematics by content hash and persists marked inventory totals across chunk unloads and restarts. Install matching builds on server and clients. Build with JDK 21 using `python3 prepare_libs.py` and `./gradlew build`.
+[下载最新版 JAR 和中文说明](https://github.com/Creativeguys037/syncmatica/releases/latest) · [安装与使用](MATERIALS.md) · [版本记录](https://github.com/Creativeguys037/syncmatica/releases)
 
-## Upstream README
+## 开始备料
 
-# Syncmatica
+1. 服务端和客户端各安装一份相同版本的 JAR 和 Fabric API。客户端还需要 Litematica 和 MaLiLib。升级时先停用旧版 Syncmatica。
+2. 进服后按 **M → 材料收集清单**，点选共享投影。也可从「共享投影图」进入。支持的文件可以直接查看总需求。
+3. 点 **选择容器**，在 20 秒内右键打开箱子、木桶等容器。可重复添加多个容器。要取消就进入选择模式再选一次，双箱点任意半边都可以。
+4. 在 Litematica 加载投影后，清单会核对已放的方块。指定了渲染层时可切换「渲染层」和「整个投影」。
 
-Syncmatica is a mod which aims to mod into litematica so that schematics and their placements can be easily shared.
+## 读懂清单
 
-### Notice Please use with caution
+| 需求 | 已放 | 背包 | 容器 | 还缺 |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 48 | 12 | 32 | **36** |
 
-Syncmatica is a mod that gives its users a lot of power and can have consequences for the server. Only use this mod if
-you feel confident that your users won't abuse it too heavily.
+上例中，投影需要 128 个石砖，已经放好 48 个，自己带了 12 个，公共箱子里还有 32 个。还需收集 36 个。清单只计算自己的背包，队友的随身物品不会公开。
 
-## Setup
+- **筛选与排序**　按方块、红石机械、容器、命名物品、附魔物品、工具装备或非方块筛选，再按进度缩小范围。可按缺口、需求、已放、库存或名称排列。
+- **物品识别**　不同名称、附魔和等级分开显示。投影文件里保存的容器物品和潜影盒内的材料也会计入。
+- **共同备料**　标记全服同步。安装材料版的玩家在附近看到青色描边，其他附近玩家看到「◆ 共享材料」浮标。只标记愿意公开位置和库存的容器。
+- **缓存与性能**　同一投影文件可复用服务端索引。无人查看时不轮询容器槽位，库存不变时不重复发送。未加载的容器按最后一次记录计入。已放进度由客户端在查看清单时分批核对，未见过的区块不预扣。
 
-Syncmatica is a mod for both Minecraft client and server.
-The mod works for Minecraft 1.18+. It's made for [Minecraft Fabric](https://fabricmc.net/). It relies
-on [litematica and malilib](https://masa.dy.fi/mcmods/client_mods/) to provide all client features. Please make sure to
-update litematica, malilib and other potentially conflicting mods like Multiconnect before making a bug report about
-Syncmaticas functionality :)
+## 项目与许可
 
-Use [v0.3.11-1.18.2](https://github.com/End-Tech/syncmatica/releases/tag/v0.3.11-1.18.2) for 1.18 or 1.19. 
-Use [v0.3.11-1.20.1](https://github.com/End-Tech/syncmatica/releases/tag/v0.3.11-1.20.1) for 1.20+.
+本项目是 [Sakura 版 Syncmatica](https://github.com/sakura-ryoko/syncmatica/tree/7770867) 的第三方分支，沿用原模组 ID。构建步骤与缓存位置见[中文说明](MATERIALS.md)。
 
-### Client
-
-You first need to install fabric and add the litematica and malilib mods to your client. The next step is to move the
-Syncmatica mod file to the mod folder. Now you are ready to go.
-
-Versions as old as v0.0.0-dev.20210106.181551 appear to cause issues due to a field renaming or not existing or being
-invisible. If you have versions as old as that you will have to update or Syncmatica may not function properly.
-
-### Server
-
-For the server you only need to install fabric and put Syncmatic in the mods folder, and you are good to go.
-
-After running the mod once it will create a configuration file that you can use to configure the mod as you please.
-See [Config Doku](https://github.com/End-Tech/syncmatica/blob/master/CONFIG.md) for more information.
-
-## Usage
-
-Once installed on your client, you can join every server normally. For servers which have Syncmatica installed you will
-get access to a few extra buttons. 2 of them are in the main menu and allow you to see the placements that are shared on
-the server and download them. Another is in your schematic placement overview and allows you to share your own
-litematics with the server.
-
-You need to be in the same dimension as a syncmatic to load it.
-
-To modify a placement just unlock a placement on your client. Lock it again after making changes to share the changes
-with everyone.
-
-## Project Status & Road Map
-v0.3.11 is a compatability fix with 
-
-v0.3.10 is a quick hotfix for compatability issues with pca and other masa mods.
-
-v0.3.9 better chinese translation adds minor fixes and compatability with 1.20
-This was mostly done by other people. I want to thank them for their work. A thanks here to kpzip, whitecat346 and s-yh-china. (Especially kpzip <3)
-We drop compatability with 1.17 and 1.16 since it doesn't compile anymore and I do not feel like fixing that
-If you  play 1.16 feel free to drop by in the discord to let me know.
-
-I have also seen that many servers have a problem with the amount of syncmatics that are persistently shared. 
-The ownership is a pre-requirement for the change that is supposed to fix this.
-Adding a better fix for this is also on the roadmap, but I'm debating the priority since I don't get any feedback like this anymore.
-
-The MaterialGatherings button is supposed, to aid with collecting the materials as a group. It should synchronize and
-simplify the collection of material across the server. As of now it does nothing.
-
-## Contact
-
-Feel free to join me on [Discord](https://discord.gg/6NPDVNMZ3T) for more information and help on the mod.
+本分支新增内容自 materials.4 起采用 [MIT + NO CLAUDE License 1.0](LICENSE)。上游原有内容保留 [CC0 1.0](LICENSE-CC0)。详见[许可范围](NOTICE.md)。

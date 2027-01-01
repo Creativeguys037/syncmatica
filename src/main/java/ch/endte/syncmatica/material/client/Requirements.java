@@ -25,6 +25,18 @@ final class Requirements {
     boolean done;
     int unreadable;
 
+    Requirements() {
+        schematic = null;
+        regions = new ArrayDeque<>();
+    }
+
+    void merge(Requirements part) {
+        part.blocks.object2IntEntrySet().forEach(e -> blocks.addTo(e.getKey(),e.getIntValue()));
+        part.demand.counts.forEach((key,n) -> demand.counts.merge(key,n,Long::sum));
+        demand.incomplete |= part.demand.incomplete;
+        unreadable += part.unreadable;
+    }
+
     // Only the palette counts are converted on the client, preserving Litematica's build-item rules.
     Requirements(ServerPlacement placement, NbtCompound index, MinecraftClient mc) {
         schematic = null;
@@ -126,7 +138,7 @@ final class Requirements {
         finish(mc);
     }
 
-    private void finish(MinecraftClient mc) {
+    void finish(MinecraftClient mc) {
         blocks.object2IntEntrySet().removeIf(entry -> entry.getIntValue() == 0);
         for (var row : MaterialListUtils.getMaterialList(blocks, blocks, new Object2IntOpenHashMap<>(), mc.player)) {
             if (!row.getStack().isEmpty()) demand.counts.merge(Supplies.key(row.getStack()), (long)row.getCountTotal(), Long::sum);
@@ -135,7 +147,7 @@ final class Requirements {
         done = true;
     }
 
-    private void contents(NbtCompound nbt, MinecraftClient mc) {
+    void contents(NbtCompound nbt, MinecraftClient mc) {
         for (var item : nbt.getList("Items", NbtElement.COMPOUND_TYPE)) decode(item, mc);
         for (String key : List.of("Item", "RecordItem", "Book", "book", "item")) {
             if (nbt.contains(key, NbtElement.COMPOUND_TYPE)) decode(nbt.getCompound(key), mc);

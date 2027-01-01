@@ -15,7 +15,7 @@ processResources {
     inputs.property 'mod_version', project.version
     filesMatching('fabric.mod.json') { expand mod_version:project.version }
 }
-jar { from 'LICENSE'; from('libs/fabric-permissions-api-0.3.1.jar') { into 'META-INF/jars' } }
+jar { from 'LICENSE', 'LICENSE-CC0', 'NOTICE.md'; from('libs/fabric-permissions-api-0.3.1.jar') { into 'META-INF/jars' } }
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
@@ -33,3 +33,17 @@ tasks.register('checkDemandIndex', JavaExec) {
     mainClass = 'ch.endte.syncmatica.material.DemandIndexCheck'
 }
 tasks.named('check') { dependsOn 'checkDemandIndex' }
+tasks.register('checkLayers', JavaExec) {
+    dependsOn indexChecksClasses
+    classpath = sourceSets.indexChecks.compileClasspath + sourceSets.indexChecks.output
+    classpath = (classpath - files(sourceSets.main.output.resourcesDir, sourceSets.indexChecks.output.resourcesDir)).filter {
+        !it.path.contains('remapped_mods')
+    }
+    mainClass = 'ch.endte.syncmatica.material.client.LayerCheckLauncher'
+    systemProperty 'fabric.development','true'
+    systemProperty 'java.awt.headless','true'
+    systemProperty 'fabric.noErrorGui','true'
+    workingDir = file('build/check-layers')
+    doFirst { workingDir.mkdirs() }
+}
+tasks.named('check') { dependsOn 'checkLayers' }

@@ -14,7 +14,7 @@
         "MixinClientCommonNetworkHandler",
         "MixinClientPlayNetworkHandler",
         "MixinIntegratedServer",
-        "MixinMinecraftClient"
+        "MixinMinecraftClient", "MixinMaterialChunk"
     ],
     "server": [
     ],
