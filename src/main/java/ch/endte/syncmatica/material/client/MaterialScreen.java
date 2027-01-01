@@ -41,7 +41,10 @@ public final class MaterialScreen extends Screen {
     static void resetCache() { views.clear(); }
     private String error = "", query = "";
     private int mode, offset, ticks;
-    private boolean synced, partial;
+    private boolean synced, partial, watching;
+    private List<Marker> observedMarkers;
+    private final ch.endte.syncmatica.material.InventoryMirror inventory = new ch.endte.syncmatica.material.InventoryMirror();
+    private Supplies bag = new Supplies();
     private TextFieldWidget search;
     private record Row(Key key, String label, String detail, long need, long bag, long box) {
         long missing() { return Math.max(0, need-bag-box); }
@@ -103,6 +106,13 @@ public final class MaterialScreen extends Screen {
     }
 
     @Override public boolean shouldPause() { return false; }
+    @Override public void removed() {
+        if (watching && client.getNetworkHandler()!=null && ClientPlayNetworking.canSend(Watch.ID))
+            ClientPlayNetworking.send(new Watch(placement.getId(),false));
+        watching = false;
+        super.removed();
+    }
+
     @Override public void close() { client.setScreen(parent); }
 
     private ButtonWidget button(String label, int x, int y, int w, Runnable action) {
@@ -131,7 +141,10 @@ public final class MaterialScreen extends Screen {
             });
             button("选择容器", width-77, 29, 69, () -> MaterialClient.select(placement.getId()))
                 .active = ClientPlayNetworking.canSend(Request.ID);
-            refresh();
+            if (ClientPlayNetworking.canSend(Watch.ID)) {
+                if (!watching) ClientPlayNetworking.send(new Watch(placement.getId(),true));
+                watching = true;
+            } else refresh();
             if (waiting) ClientPlayNetworking.send(new DemandQuery(placement.getId()));
         }
         rebuild();
@@ -171,9 +184,12 @@ public final class MaterialScreen extends Screen {
                 if (requirements.done) rebuild();
             } catch (RuntimeException e) { fail(e); }
         }
-        if (++ticks % 20 == 0) {
-            if (placement != null && ticks % 40 == 0) refresh();
-            rebuild();
+        ++ticks;
+        if (placement == null) {
+            if (ticks % 40 == 0 || observedMarkers != MaterialClient.markers) rebuild();
+        } else {
+            if (!watching && ticks % 40 == 0) refresh();
+            if (observedMarkers != MaterialClient.markers || (mode != 3 && ticks % 10 == 0 && updateBag())) rebuild();
         }
     }
 
@@ -197,8 +213,16 @@ public final class MaterialScreen extends Screen {
         return m.dimension() + "   " + m.pos().toShortString() + "   " + m.player();
     }
 
+    private boolean updateBag() {
+        if (!inventory.changed(client.player.getInventory())) return false;
+        bag = new Supplies();
+        bag.inventory(client.player.getInventory());
+        return true;
+    }
+
     private void rebuild() {
         if (client == null || client.player == null) return;
+        observedMarkers = MaterialClient.markers;
         if (placement == null) {
             choices.clear();
             var ctx = LitematicManager.getInstance().getActiveContext();
@@ -209,8 +233,7 @@ public final class MaterialScreen extends Screen {
                 && (mode != 3 || matches(location(m)))).toList();
             rows.clear();
             if (mode != 3) {
-                var bag = new Supplies();
-                bag.inventory(client.player.getInventory());
+                updateBag();
                 Map<Key,Long> needs = requirements != null && requirements.done ? requirements.demand.counts : Map.of();
                 Set<Key> keys = new LinkedHashSet<>();
                 if (mode == 2) {
@@ -309,7 +332,7 @@ public final class MaterialScreen extends Screen {
             if (placement == null) {
                 var p = choices.get(i);
                 label(dc,p.getName(),14,y+7,0xffffffff,width-95);
-                long count = MaterialClient.markers.stream().filter(m -> m.placement().equals(p.getId())).count();
+                long count = MaterialClient.markerCount(p.getId());
                 right(dc,count+" 容器  ›",end,y+7,0xff83efd1);
                 if (over) tip = p.getName() + "  " + p.getDimension() + "  " + p.getPosition().toShortString();
             } else if (mode == 3) {

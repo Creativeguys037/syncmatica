@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.PersistentState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /** Persist material totals, never slot layout or player inventory. Missing differs from known empty. */
 final class SupplyState extends PersistentState {
@@ -16,6 +17,38 @@ final class SupplyState extends PersistentState {
     record Owner(UUID uuid, String name, Identifier block) {}
     final Map<Point, Owner> marks = new LinkedHashMap<>();
     final Map<Point, Supplies> snapshots = new HashMap<>();
+    private final Map<UUID,Supplies> totals = new HashMap<>();
+    private final Map<Point,InventoryMirror> mirrors = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Set<Point>> locations = new Long2ObjectOpenHashMap<>();
+
+    void add(Point point, Owner owner) {
+        marks.put(point,owner);
+        locations.computeIfAbsent(point.pos.asLong(), ignored -> new HashSet<>()).add(point);
+        totals.remove(point.placement);
+        markDirty();
+    }
+
+    Set<Point> at(BlockPos pos) {
+        return locations.getOrDefault(pos.asLong(), Collections.emptySet());
+    }
+
+    void remove(Point point) {
+        marks.remove(point);
+        var keys = locations.get(point.pos.asLong());
+        if (keys != null && keys.remove(point) && keys.isEmpty()) locations.remove(point.pos.asLong());
+        snapshots.remove(point);
+        mirrors.remove(point);
+        totals.remove(point.placement);
+        markDirty();
+    }
+
+    void forget(Point point) { mirrors.remove(point); }
+
+    void observe(Point point, Inventory inventory) {
+        if (mirrors.computeIfAbsent(point, ignored -> new InventoryMirror()).changed(inventory)) {
+            capture(point,inventory);
+        }
+    }
 
     void capture(Point point, Inventory inventory) {
         var now = new Supplies();
@@ -23,11 +56,16 @@ final class SupplyState extends PersistentState {
         var before = snapshots.get(point);
         if (before == null || now.incomplete != before.incomplete || !now.counts.equals(before.counts)) {
             snapshots.put(point, now);
+            totals.remove(point.placement);
             markDirty();
         }
     }
 
     Supplies total(UUID placement) {
+        return totals.computeIfAbsent(placement,this::combine);
+    }
+
+    private Supplies combine(UUID placement) {
         var result = new Supplies();
         for (var point : marks.keySet()) {
             if (!point.placement().equals(placement)) continue;
@@ -54,7 +92,7 @@ final class SupplyState extends PersistentState {
             var block = Identifier.tryParse(tag.getString("Block"));
             if (dim == null || block == null) continue;
             var point = new Point(tag.getUuid("Placement"), dim, BlockPos.fromLong(tag.getLong("Pos")));
-            state.marks.put(point, new Owner(tag.getUuid("Owner"), tag.getString("Name"), block));
+            state.add(point, new Owner(tag.getUuid("Owner"), tag.getString("Name"), block));
             if (!tag.contains("Totals", NbtElement.LIST_TYPE)) continue;
             var total = new Supplies();
             total.incomplete = tag.getBoolean("Partial");
@@ -70,6 +108,7 @@ final class SupplyState extends PersistentState {
             }
             state.snapshots.put(point, total);
         }
+        state.setDirty(false);
         return state;
     }
 

@@ -11,6 +11,15 @@ import java.util.*;
 public final class MaterialPackets {
     public enum Action { READ, ADD, REMOVE }
 
+    /** Separate channel keeps the former read-on-demand protocol usable for older clients. */
+    public record Watch(UUID placement, boolean open) implements CustomPayload {
+        public static final Id<Watch> ID = new Id<>(Identifier.of("syncmatica_materials","watch_v3"));
+        public static final PacketCodec<RegistryByteBuf,Watch> CODEC = PacketCodec.of(
+            (msg,b) -> { b.writeUuid(msg.placement); b.writeBoolean(msg.open); },
+            b -> new Watch(b.readUuid(), b.readBoolean()));
+        public Id<Watch> getId() { return ID; }
+    }
+
     public record Request(Action action, UUID placement, Identifier dimension, BlockPos pos) implements CustomPayload {
         public static final Id<Request> ID = new Id<>(Identifier.of("syncmatica_materials","supply_request_v1"));
         public static final PacketCodec<RegistryByteBuf,Request> CODEC = PacketCodec.of(Request::write,
