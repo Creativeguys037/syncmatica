@@ -15,6 +15,6 @@ abstract class MixinMaterialChunk {
     private void syncmatica$changed(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> result) {
         WorldChunk chunk = (WorldChunk)(Object)this;
         if (chunk.getWorld().isClient && result.getReturnValue()!=null && result.getReturnValue()!=state)
-            BuildProgress.edited(chunk.getWorld(),chunk.getPos().toLong(),result.getReturnValue(),state);
+            BuildProgress.edited(chunk.getWorld(),chunk.getPos().toLong(),pos,result.getReturnValue(),state);
     }
 }

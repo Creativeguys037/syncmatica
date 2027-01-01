@@ -40,17 +40,21 @@ public final class BuildProgress {
     private record Slice(Region region, LayerGeometry.Bounds bounds) {}
     private static final Map<View,BuildProgress> cache = new LinkedHashMap<>(4,0.75f,true);
     private static ClientWorld world;
+    private static final BuildProgress[] EMPTY = new BuildProgress[0];
+    private static BuildProgress[] scans = EMPTY;
 
-    static void clear() { cache.clear(); world = null; }
+    static void clear() { cache.clear(); scans=EMPTY; world = null; }
 
     public static void changed(World source, long key) {
         if (source != world || cache.isEmpty()) return;
-        for (var scan : cache.values()) {
-            if (scan.parts.containsKey(key)) scan.dirty.add(key);
+        for (var scan : scans) {
+            if (!scan.parts.containsKey(key)) continue;
+            scan.edits.remove(key);
+            scan.dirty.add(key);
         }
     }
 
-    public static void edited(World source, long key, BlockState before, BlockState after) {
+    public static void edited(World source, long key, BlockPos pos, BlockState before, BlockState after) {
         if (source!=world || before==null || before==after) return;
         if (before.isOf(after.getBlock()) && !before.contains(Properties.SLAB_TYPE)
             && !before.contains(Properties.DOUBLE_BLOCK_HALF) && !before.contains(Properties.BED_PART)) {
@@ -62,7 +66,30 @@ public final class BuildProgress {
             }
             if (!differs) return;
         }
-        changed(source,key);
+        for (var scan : scans) scan.note(key,pos,before);
+    }
+
+    // A full invalidation always wins over pending edits, including chunk reloads and overlapping regions.
+    private void note(long changedKey, BlockPos at, BlockState before) {
+        var list=parts.get(changedKey);
+        if (list==null) return;
+        if (list.size()!=1) {
+            if (dirty.contains(changedKey)) return;
+            for (int i=0;i<list.size();i++) {
+                if (list.get(i).bounds.contains(at)) { dirty.add(changedKey); break; }
+            }
+            return;
+        }
+        if (!list.getFirst().bounds.contains(at)) return;
+        var changes=edits.get(changedKey);
+        if (changes==null) {
+            if (dirty.contains(changedKey) || queue.contains(changedKey)) return;
+            dirty.add(changedKey);
+            if ((slices!=null && key==changedKey) || !built.containsKey(changedKey) || edits.size()>=16) return;
+            changes=new PlacementEdits();
+            edits.put(changedKey,changes);
+        }
+        if (!changes.record(at.asLong(),before)) edits.remove(changedKey);
     }
 
     static BuildProgress open(ServerPlacement server, SchematicPlacement local, Range range, MinecraftClient mc) {
@@ -82,6 +109,7 @@ public final class BuildProgress {
         var view = new View(server.getId(),server.getHash(),range,regions);
         var result = cache.computeIfAbsent(view,BuildProgress::new);
         while (cache.size()>4) cache.remove(cache.keySet().iterator().next());
+        scans=cache.values().toArray(EMPTY);
         return result;
     }
 
@@ -89,6 +117,8 @@ public final class BuildProgress {
     private final LongLinkedOpenHashSet queue = new LongLinkedOpenHashSet();
     private final LongLinkedOpenHashSet dirty = new LongLinkedOpenHashSet();
     private final Long2ObjectMap<Requirements> built = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectMap<PlacementEdits> edits = new Long2ObjectOpenHashMap<>(4);
+    private boolean recount;
     private final Requirements layerDemand;
     final Range range;
     Requirements needs;
@@ -121,8 +151,8 @@ public final class BuildProgress {
         dirty.addAll(parts.keySet());
     }
 
-    boolean pending() { return initial || !queue.isEmpty() || slices!=null || !dirty.isEmpty(); }
-    boolean busy() { return initial || !queue.isEmpty() || slices!=null; }
+    boolean pending() { return busy() || !dirty.isEmpty(); }
+    boolean busy() { return initial || recount || !queue.isEmpty() || slices!=null; }
     int unseen() { return parts.size()-built.size(); }
 
     private void startSlice() {
@@ -141,8 +171,23 @@ public final class BuildProgress {
                 if (queue.isEmpty()) break;
                 key = queue.removeFirstLong();
                 chunk = world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(key),ChunkPos.getPackedZ(key));
+                var changes=edits.remove(key);
                 countLayer = layerDemand!=null && !layerDemand.done && !counted.contains(key);
                 if (chunk==null && !countLayer) continue;
+                if (changes!=null && chunk!=null && !countLayer) {
+                    var region=parts.get(key).getFirst().region;
+                    var result=changes.apply(built.get(key).blocks, at -> {
+                        region.geometry.local(at.getX(),at.getY(),at.getZ(),localPos);
+                        return region.blocks.get(localPos.getX(),localPos.getY(),localPos.getZ());
+                    },chunk::getBlockState,pos);
+                    if (result!=PlacementEdits.Result.RESCAN) {
+                        if (result==PlacementEdits.Result.CHANGED) recount=true;
+                        chunk=null;
+                        i+=changes.size();
+                        if (!queue.isEmpty() && System.nanoTime()>=until) return false;
+                        continue;
+                    }
+                }
                 slices = parts.get(key);
                 index=0;
                 batch = new Requirements();
@@ -163,7 +208,11 @@ public final class BuildProgress {
                         if (++index<slices.size()) startSlice();
                         else {
                             if (countLayer) counted.add(key);
-                            if (chunk!=null) built.put(key,batch);
+                            if (chunk!=null) {
+                                var old=built.put(key,batch);
+                                if (old==null || !old.blocks.equals(batch.blocks)
+                                    || !old.demand.counts.equals(batch.demand.counts)) recount=true;
+                            }
                             slices=null; chunk=null; batch=null;
                         }
                     }
@@ -176,6 +225,8 @@ public final class BuildProgress {
             needs=layerDemand;
             counted.clear();
         }
+        if (!initial && !recount) return false;
+        recount=false;
         var combined = new Requirements();
         for (var part : built.values()) combined.merge(part);
         combined.finish(mc);

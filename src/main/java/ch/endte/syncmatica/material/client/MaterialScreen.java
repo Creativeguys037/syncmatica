@@ -253,8 +253,11 @@ public final class MaterialScreen extends Screen {
         if (placement == null) {
             if (ticks % 40 == 0 || observedMarkers != MaterialClient.markers) rebuild();
         } else {
-            if (mode!=3 && progress!=null && (progress.busy() || ticks==1 || ticks%20==0)) {
-                try { if (progress.advance(client)) rebuild(); }
+            if (mode!=3 && progress!=null && progress.pending() && (progress.busy() || ticks==1 || ticks%20==0)) {
+                try {
+                    if (progress.advance(client)) rebuild();
+                    else if (!progress.busy()) footer=status();
+                }
                 catch (RuntimeException e) { progressFailed(e); clearAndInit(); }
             }
             if (!watching && ticks % 40 == 0) refresh();
@@ -313,17 +316,18 @@ public final class MaterialScreen extends Screen {
                 Map<Key,Long> needs = scope != null && scope.done ? scope.demand.counts : Map.of();
                 Map<Key,Long> built = progress==null ? Map.of() : progress.placed.counts;
                 var filter = MaterialFilter.values()[category];
-                Set<Key> keys = new LinkedHashSet<>();
+                Set<Key> keys = needs.keySet();
                 if (mode == 2) {
-                    keys.addAll(stock.keySet());
+                    keys = new LinkedHashSet<>(stock.keySet());
                     keys.addAll(bag.counts.keySet());
-                } else keys.addAll(needs.keySet());
+                }
+                boolean searching = !query.isBlank();
                 for (var k : keys) {
                     var item = k.icon();
                     if (!filter.test(item)) continue;
                     var name = item.getName().getString();
                     var info = description(item);
-                    if (!matches(name + " " + info + " " + Registries.ITEM.getId(item.getItem()))) continue;
+                    if (searching && !matches(name + " " + info + " " + Registries.ITEM.getId(item.getItem()))) continue;
                     long need = needs.getOrDefault(k,0L);
                     var row = new Row(k, name, info, need, Math.min(need,built.getOrDefault(k,0L)), bag.counts.getOrDefault(k,0L),
                         stock.getOrDefault(k,0L));

@@ -23,11 +23,32 @@ public final class MaterialClient implements ClientModInitializer {
     private record Outline(Marker marker, Box box) {}
     private static final Map<net.minecraft.util.Identifier,List<Outline>> outlines = new HashMap<>();
     private static final Map<UUID,Integer> counts = new HashMap<>();
+    private static List<Outline> lastShapes;
+    private static final List<Outline> nearby = new ArrayList<>();
+    private static int cellX,cellY,cellZ;
+
+    // A 16-block cell has a half diagonal below 14 blocks. Keep an extra margin for the whole cell.
+    private static List<Outline> candidates(List<Outline> shapes, Vec3d camera) {
+        if (shapes.size()<=32) return shapes;
+        int x=MathHelper.floor(camera.x)>>4, y=MathHelper.floor(camera.y)>>4, z=MathHelper.floor(camera.z)>>4;
+        if (shapes!=lastShapes || x!=cellX || y!=cellY || z!=cellZ) {
+            lastShapes=shapes;
+            cellX=x; cellY=y; cellZ=z;
+            nearby.clear();
+            var center = new Vec3d(x*16+8,y*16+8,z*16+8);
+            for (var shape : shapes) {
+                if (shape.marker.pos().isWithinDistance(center,112)) nearby.add(shape);
+            }
+        }
+        return nearby;
+    }
 
     static int markerCount(UUID id) { return counts.getOrDefault(id,0); }
 
     private static void setMarkers(List<Marker> entries) {
         markers = entries;
+        lastShapes=null;
+        nearby.clear();
         outlines.clear();
         counts.clear();
         var seen = new HashSet<GlobalPos>();
@@ -124,6 +145,7 @@ public final class MaterialClient implements ClientModInitializer {
         var camera = ctx.camera().getPos();
         var shapes = outlines.get(mc.world.getRegistryKey().getValue());
         if (shapes == null) return;
+        shapes = candidates(shapes,camera);
         net.minecraft.client.render.VertexConsumer lines = null;
         for (int i = 0; i < shapes.size(); i++) {
             var shape = shapes.get(i);

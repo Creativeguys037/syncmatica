@@ -6,9 +6,11 @@
 
 [下载最新版 JAR 和中文说明](https://github.com/Creativeguys037/syncmatica/releases/latest) · [安装与使用](MATERIALS.md) · [版本记录](https://github.com/Creativeguys037/syncmatica/releases)
 
+**materials.5 客户端性能更新**　少量施工改动只核对变化位置，远处标记减少逐帧判断。已运行 materials.4 的服务器可保持原样，玩家只需更新自己的客户端。
+
 ## 开始备料
 
-1. 服务端和客户端各安装一份相同版本的 JAR 和 Fabric API。客户端还需要 Litematica 和 MaLiLib。升级时先停用旧版 Syncmatica。
+1. 首次安装时，服务端和客户端各安装一份 JAR 和 Fabric API。客户端还需要 Litematica 和 MaLiLib。升级时先停用旧版 Syncmatica。
 2. 进服后按 **M → 材料收集清单**，点选共享投影。也可从「共享投影图」进入。支持的文件可以直接查看总需求。
 3. 点 **选择容器**，在 20 秒内右键打开箱子、木桶等容器。可重复添加多个容器。要取消就进入选择模式再选一次，双箱点任意半边都可以。
 4. 在 Litematica 加载投影后，清单会核对已放的方块。指定了渲染层时可切换「渲染层」和「整个投影」。

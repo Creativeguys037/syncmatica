@@ -7,6 +7,10 @@ import net.minecraft.util.math.Direction;
 record LayerGeometry(BlockPos base, BlockPos dx, BlockPos dz, int width, int height, int depth) {
     record Bounds(int x0,int y0,int z0,int x1,int y1,int z1) {
         boolean empty() { return x0>x1 || y0>y1 || z0>z1; }
+        boolean contains(BlockPos pos) {
+            return pos.getX()>=x0 && pos.getX()<=x1 && pos.getY()>=y0 && pos.getY()<=y1
+                && pos.getZ()>=z0 && pos.getZ()<=z1;
+        }
         Bounds clip(Direction.Axis axis,int lo,int hi) {
             return switch(axis) {
                 case X -> new Bounds(Math.max(x0,lo),y0,z0,Math.min(x1,hi),y1,z1);
